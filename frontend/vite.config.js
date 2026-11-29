@@ -23,10 +23,16 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    host: '127.0.0.1',
     proxy: {
       '/frontend': {
+        // docker 환경
         target: 'http://127.0.0.1:9000',
-        changeOrigin: true
+        
+        // 로컬 환경
+        // target: 'http://127.0.0.1:9001',
+        changeOrigin: true,
+        // secure: false
       }
     }
   }
