@@ -16,6 +16,8 @@ pipeline {
         LOCAL_IMAGE = 'spring-react-api'  
         CONTAINER_NAME = 'spring-react-app'
         IMAGE_TAG = 'latest'
+        POSTGRES_USERNAME = 'postgres'
+        POSTGRES_PASSWORD = 'password'
     }
 
     stages {
@@ -135,6 +137,9 @@ pipeline {
                       --name "${CONTAINER_NAME}" \
                       --restart unless-stopped \
                       -p 9000:9000 \
+                      -e DB_URL="jdbc:postgresql://host.docker.internal:5432/postgres \
+                      -e DB_USERNAME=${POSTGRES_USERNAME} \
+                      -e DB_PASSWORD=${POSTGRES_PASSWORD}
                       "${LOCAL_IMAGE}:${IMAGE_TAG}"
                 '''
             }
