@@ -11,7 +11,7 @@ const menus =[
     },
     {
         name: '회원관리',
-        path: '/api/users',
+        path: '/api/users', 
         icon: Users
     },
     {
