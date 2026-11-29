@@ -59,27 +59,27 @@ public class User {
     }
 
 	public Long getId() {
-		return getId();
+		return id;
 	}
 
 	public String getName() {
-		return getName();
+		return name;
 	}
 
 	public String getEmail() {
-		return getEmail();
+		return email;
 	}
 
 	public String getPhone() {
-		return getPhone();
+		return phone;
 	}
 
 	public LocalDateTime getCreatedAt() {
-		return getCreatedAt();
+		return createdAt;
 	}
 
 	public LocalDateTime getUpdatedAt() {
-		return getUpdatedAt();
+		return updatedAt;
 	}
     
 }

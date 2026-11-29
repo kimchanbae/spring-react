@@ -28,8 +28,9 @@ public class UserController {
 	
 	/* 목록 조회 */
 	@GetMapping
-	public List<UserResponse> list(@RequestParam(required = false) String user) {
-		return userService.list(user);
+	public List<UserResponse> list(@RequestParam(required = false) String q) {
+		List<UserResponse> users = userService.list(q);
+		return users;
 	}
 	
 	/* 단건 조회 */

@@ -25,7 +25,7 @@ export default defineConfig({
     port: 3000,
     host: '127.0.0.1',
     proxy: {
-      '/frontend': {
+      '/api': {
         // docker 환경
         target: 'http://127.0.0.1:9000',
         
