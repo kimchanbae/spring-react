@@ -136,6 +136,7 @@ pipeline {
                     docker run -d \
                       --name "${CONTAINER_NAME}" \
                       --restart unless-stopped \
+                      --add-host=host.docker.internal:host-gateway \
                       -p 9000:9000 \
                       -e DB_URL="jdbc:postgresql://host.docker.internal:5432/postgres" \
                       -e DB_USERNAME="${POSTGRES_USERNAME}" \
