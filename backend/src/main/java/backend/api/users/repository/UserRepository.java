@@ -8,7 +8,11 @@ import backend.api.users.dto.User;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
+	long count();
+	long countByIsUseYn(char isUseYn);
+	
 	List<User> findAllByOrderByIdDesc();
+	List<User> findAllByOrderByCreatedAtDesc(); 
 	
 	List<User> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByIdDesc(String name, String email);
 	

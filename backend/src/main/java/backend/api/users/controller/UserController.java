@@ -1,7 +1,6 @@
 package backend.api.users.controller;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import backend.api.users.dto.UserResponse;
+import backend.api.users.dto.ListUserResponse;
 import backend.api.users.service.UserService;
 
 @RestController
@@ -28,9 +27,9 @@ public class UserController {
 	
 	/* 목록 조회 */
 	@GetMapping
-	public List<UserResponse> list(@RequestParam(required = false) String q) {
-		List<UserResponse> users = userService.list(q);
-		return users;
+	public ListUserResponse list(@RequestParam(required = false) String q) {
+		ListUserResponse userList = userService.list(q);
+		return userList;
 	}
 	
 	/* 단건 조회 */

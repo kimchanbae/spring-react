@@ -1,21 +1,6 @@
-import {
-    Users,
-    ShoppingCart,
-    DollarSign,
-    TrendingUp
-} from 'lucide-react'
-
-import {
-    ResponsiveContainer,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    Tooltip,
-    CartesianGrid
-} from 'recharts'
-
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import StatCard from '../components/dashboard/StatCard'
+import { useCallback, useEffect, useState } from 'react'
 
 const chartData = [
     { month: '1월', sales: 120 },
@@ -27,6 +12,51 @@ const chartData = [
 ]
 
 function Dashboard() {
+    const [users, setUsers] = useState([]);
+    const [query, setQuery] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const load = useCallback(async () => {
+        setLoading(true)
+
+        try {
+            const userData = await userRequest();
+            setUsers(userData);
+        } catch(e) {
+            console.error(e)
+        } finally {
+            setLoading(false)
+        }
+    }, [])
+
+    const userRequest = async () => {
+        const url = `/api/users`;
+
+        const res = await fetch(url, {
+            headers: { 'Content-Type': 'application/json' }
+        })
+
+        const data = await res.json().catch(() => ({}))
+
+        if (!res.ok) {
+            const err = new Error(data.message || '요청에 실패했습니다.')
+            err.fields = data.fields || {}
+            err.status = res.status
+            throw err
+        }
+
+        return data
+    }
+
+    useEffect(() => {
+        // 최초 로딩 시 1회 실행
+        load()
+        
+        // 이후 1분마다: 로딩 
+        const timer = setInterval(() => load(), 60*1000);
+        return () => clearInterval(timer);
+    }, [load])
+
     return (
         <div className="space-y-6">
 
@@ -46,7 +76,7 @@ function Dashboard() {
 
                 <StatCard
                     title="전체 회원"
-                    value="12,450"
+                    value={users.totalCount}
                     change="+12.5% 전월 대비"
                     color="text-green-600"
                 />
@@ -113,9 +143,8 @@ function Dashboard() {
                 </h2>
 
                 <div className="space-y-4">
-
                     {[
-                        ['신규 회원 가입', '홍길동', '10분 전'],
+                        ['신규 회원 가입', users?.userList?.[0]?.name ?? '-', '10분 전'],
                         ['신규 주문 접수', '주문번호 #1024', '30분 전'],
                         ['상품 등록', '신상품 A', '1시간 전'],
                     ].map((item, index) => (
