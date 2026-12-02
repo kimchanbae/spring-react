@@ -101,16 +101,6 @@ function User() {
 	}, [query, load])
 
 	if (loading && users.length === 0) return <p className="empty">불러오는 중…</p>
-	if (users.length === 0) {
-		return <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-10 text-center">
-			조건에 맞는 회원이 없습니다. 왼쪽에서 첫 회원을 등록해 보세요.
-			<p className="text-gray-500">
-				조건에 맞는 회원이 없습니다.
-			</p>
-			<p className="mt-2 text-sm text-gray-400">
-				첫 회원을 등록해 주세요.
-			</p></div>
-	}
 
 	return (
 		<div>
@@ -208,7 +198,12 @@ function User() {
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-gray-100">
-						{users.map((m) => (
+						{users.length === 0 ? (
+							<tr>
+								<td className="px-5 py-4 font-bold text-gray-500 text-center" colSpan={6}>조건에 맞는 회원이 없습니다.</td>
+							</tr>
+						) : (
+						users.map((m) => (
 							<tr key={m.id}>
 								<td className="px-5 py-4">{m.name}</td>
 								<td className="px-5 py-4">{m.email}</td>
@@ -217,10 +212,10 @@ function User() {
 								<td className="px-5 py-4 text-center">{m.isUseYn === 'Y' ? '사용' : '미사용'}</td>
 								<td className="px-5 py-4 row-actions text-center">
 									<button className="rounded-lg px-2 py-1 bg-blue-500 text-sm text-white" onClick={() => onEdit(m)}>수정</button>
-									<button className="ml-3 rounded-lg px-3 py-1 bg-red-500 text-sm text-white danger" onClick={() => onDelete(m)}>삭제</button>
+									<button className="ml-3 rounded-lg px-3 py-1 bg-red-500 text-sm text-white" onClick={() => onDelete(m)}>삭제</button>
 								</td>
 							</tr>
-						))}
+						)))}
 					</tbody>
 				</table>
 			</div>

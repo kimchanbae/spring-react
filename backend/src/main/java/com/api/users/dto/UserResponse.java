@@ -1,4 +1,4 @@
-package backend.api.users.dto;
+package com.api.users.dto;
 
 import java.time.LocalDateTime;
 

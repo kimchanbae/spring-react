@@ -1,4 +1,4 @@
-package backend.api.users.controller;
+package com.api.users.controller;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import backend.api.users.dto.ListUserResponse;
-import backend.api.users.service.UserService;
+import com.api.users.dto.ListUserResponse;
+import com.api.users.service.UserService;
 
 @RestController
 @RequestMapping("/api/users")

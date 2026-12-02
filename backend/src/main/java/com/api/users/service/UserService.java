@@ -1,14 +1,14 @@
-package backend.api.users.service;
+package com.api.users.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import backend.api.users.dto.ListUserResponse;
-import backend.api.users.dto.User;
-import backend.api.users.dto.UserResponse;
-import backend.api.users.repository.UserRepository;
+import com.api.users.dto.ListUserResponse;
+import com.api.users.dto.User;
+import com.api.users.dto.UserResponse;
+import com.api.users.repository.UserRepository;
 
 @Service
 @Transactional(readOnly = true)

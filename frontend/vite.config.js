@@ -30,7 +30,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:9000',
         
         // 로컬 환경
-        //target: 'http://127.0.0.1:9001',
+        // target: 'http://127.0.0.1:9001',
         changeOrigin: true,
         // secure: false
       }
