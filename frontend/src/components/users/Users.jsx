@@ -100,7 +100,7 @@ function User() {
 		return () => clearTimeout(t)
 	}, [query, load])
 
-	if (loading && users.length === 0) return <p className="empty">불러오는 중…</p>
+	if (loading && users.length === 0) return <p className="empty">불러오는 중…</p> 
 
 	return (
 		<div>
