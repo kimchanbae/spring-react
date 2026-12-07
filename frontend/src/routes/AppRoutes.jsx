@@ -6,7 +6,7 @@ import MainLayout from '../components/layout/MainLayout.jsx'
 import Dashboard from '../pages/Dashboard'
 import Users from '../components/users/Users.jsx'
 import Schedules from '../components/schedules/Schedules.jsx'
-import Login from '../pages/login.jsx';
+import Login from '../pages/Login.jsx';
 import Signup from '../pages/signup.jsx';
 
 function AppRoutes() {
