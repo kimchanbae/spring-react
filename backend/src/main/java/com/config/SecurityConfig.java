@@ -41,9 +41,16 @@ public class SecurityConfig {
 
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-				.authorizeHttpRequests(auth -> auth.requestMatchers("/", "/api/auth/login", "/api/auth/signup", "/actuator/health").permitAll()
-						.requestMatchers("/api/**, /api/auth/refresh").hasRole("USER")
-						.anyRequest().authenticated())
+				.authorizeHttpRequests(auth -> auth
+						/* 누구가 접근 가능 */
+						.requestMatchers("/", "/index.html", "/assets/**", "/api/auth/login", "/api/auth/signup"
+						, "/api/auth/refresh", "/actuator/health").permitAll()
+						
+						/* 사용자 인증 유저 */
+						.requestMatchers("/api/**").hasRole("USER")
+						
+						/* 나머지 요청 */
+						.anyRequest().permitAll())
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
 		return http.build();

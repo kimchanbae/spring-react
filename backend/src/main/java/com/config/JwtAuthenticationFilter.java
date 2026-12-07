@@ -45,7 +45,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			// JWT 검증
 			if (!jwtProvider.isAccessToken(token)) {
-				filterChain.doFilter(request, response);
+				SecurityContextHolder.clearContext();
+				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "invalid Access Token");
 				return;
 			}
 
@@ -80,6 +81,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			
 		} catch (JwtException | AuthenticationException e) {
 			SecurityContextHolder.clearContext();
+			
+			response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication Failed");
+			return;
 		}
 
 		filterChain.doFilter(request, response);
