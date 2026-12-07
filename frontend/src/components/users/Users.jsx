@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { accessToken } from "../layout/MainLayout";
+import { getAccessToken } from "../../auth/axiosInstance";
 
 function User() {
 	const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
@@ -41,6 +41,8 @@ function User() {
 	}, [])
 
 	const request = async (url, options = {}) => {
+		const accessToken = getAccessToken();
+		
 		const res = await fetch(url, {
 			method: 'GET',
 			headers: { 

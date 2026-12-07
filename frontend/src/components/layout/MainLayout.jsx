@@ -4,8 +4,6 @@ import { Outlet } from 'react-router-dom';
 import Header from "./Header"
 import Sidebar from "./Sidebar"
 
-export const accessToken = sessionStorage.getItem('accessToken');
-
 function MainLayout() {
     return(
         <div className="flex min-h-screen">

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-
-import { accessToken } from '../components/layout/MainLayout'
+import { getAccessToken } from '../auth/axiosInstance'
 import StatCard from '../components/dashboard/StatCard'
 import { getTimeAgo } from '../common/TimeAgo'
 
@@ -40,6 +39,8 @@ function Dashboard() {
     }, [])
 
     const userRequest = async () => {
+        const accessToken = getAccessToken();
+        
         const url = `/api/users`;
 
         const res = await fetch(url, {

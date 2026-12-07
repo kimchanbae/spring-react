@@ -1,8 +1,14 @@
-import React from 'react';
+import React, { useEffect }  from 'react';
 
 import {Bell, UserCircle, Search} from 'lucide-react'
+import { setAccessToken } from '../../auth/axiosInstance';
 
 function Header() {
+    useEffect(() => {
+        const token = sessionStorage.getItem('accessToken');
+        setAccessToken(token);
+    }, [])
+    
     return (
         <header className="h-16 bg-white border-b flex items-center justify-between px-6">
 
