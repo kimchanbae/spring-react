@@ -1,23 +1,23 @@
 import React from 'react';
 
-import {LayoutDashboard, Users, Package, Settings, LogOut, Calendar, Calendars} from 'lucide-react'
+import {LayoutDashboard, Users, Package, Settings, LogOut, CalendarDays} from 'lucide-react'
 import { NavLink } from "react-router-dom"
 
 const menus =[
     {
         name: 'Dashboard',
-        path: '/',
+        path: '/dashboard',
         icon: LayoutDashboard
     },
     {
         name: '회원관리',
-        path: '/api/users', 
+        path: '/users', 
         icon: Users
     },
     {
         name: '일정관리',
-        path: '/api/calender', 
-        icon: Calendars
+        path: '/schedules', 
+        icon: CalendarDays
     },
     {
         name: '패키지관리',

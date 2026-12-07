@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { accessToken } from "../layout/MainLayout";
 
 function User() {
 	const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
@@ -25,8 +26,8 @@ function User() {
 
 		try {
 			const userData = await memberApi.list(q)
-			setUsers(userData.userList ?? [])
-			
+			setUsers(userData.users ?? [])
+
 			setSummary({
 				totalCount: userData.totalCount ?? 0, 
 				useCount: userData.useCount ?? 0,
@@ -41,7 +42,11 @@ function User() {
 
 	const request = async (url, options = {}) => {
 		const res = await fetch(url, {
-			headers: { 'Content-Type': 'application/json' },
+			method: 'GET',
+			headers: { 
+				'Content-Type': 'application/json', 
+				'Authorization': `Bearer ${accessToken}`
+			},
 			...options,
 		})
 

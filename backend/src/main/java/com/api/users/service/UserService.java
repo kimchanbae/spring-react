@@ -6,32 +6,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.api.users.dto.ListUserResponse;
-import com.api.users.dto.User;
-import com.api.users.dto.UserResponse;
+import com.api.users.entity.User;
 import com.api.users.repository.UserRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserService {
 	
 	private final UserRepository userRepository;
 	
-	public UserService(UserRepository userRepository) {
-		this.userRepository = userRepository;
-	}
-	
 	public ListUserResponse list(String q) { 
         List<User> users = (q == null || q.isBlank())
         		? userRepository.findAllByOrderByCreatedAtDesc()
-                : userRepository.findByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByIdDesc(q.trim(), q.trim());
-        
-        List<UserResponse> userList = users.stream().map(UserResponse::from).toList();
+                : userRepository.findByUserIdContainingIgnoreCaseOrNameContainingIgnoreCaseOrderByCreatedAtDesc(q.trim(), q.trim());
         
         long totalCount = userRepository.count();
         long useCount = userRepository.countByIsUseYn('Y');
         long unsedCount = userRepository.countByIsUseYn('N');
         
-        return new ListUserResponse (userList, totalCount, useCount, unsedCount);
+        return new ListUserResponse (users, totalCount, useCount, unsedCount);
     }
 	
 }

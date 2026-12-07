@@ -1,12 +1,12 @@
-import MainLayout from './components/layout/MainLayout'
 import AppRoutes from './routes/AppRoutes'
+import { AuthProvider } from './context/AuthContext'
 import './App.css'
 
 function App() {
   return (
-    <MainLayout>
-			<AppRoutes/>
-		</MainLayout>    
+      <AuthProvider>
+			  <AppRoutes/>
+      </AuthProvider>
   )
 }
 

@@ -1,6 +1,8 @@
+import { accessToken } from '../components/layout/MainLayout'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import StatCard from '../components/dashboard/StatCard'
 import { useCallback, useEffect, useState } from 'react'
+import { getTimeAgo } from '../common/TimeAgo'
 
 const chartData = [
     { month: '1월', sales: 120 },
@@ -13,6 +15,7 @@ const chartData = [
 
 function Dashboard() {
     const [users, setUsers] = useState([]);
+    const [userSummary, setUserSummary] = useState({totalCount: 0, useCount: 0, unsedCount: 0})
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -21,7 +24,13 @@ function Dashboard() {
 
         try {
             const userData = await userRequest();
-            setUsers(userData);
+            setUsers(userData.users ?? []);
+
+            setUserSummary({
+                totalCount: userData.totalCount ?? 0,
+                useCount: userData.useCount ?? 0,
+                unsedCount: userData.unsedCount ?? 0
+            })
         } catch(e) {
             console.error(e)
         } finally {
@@ -33,7 +42,11 @@ function Dashboard() {
         const url = `/api/users`;
 
         const res = await fetch(url, {
-            headers: { 'Content-Type': 'application/json' }
+            method: 'GET',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            }
         })
 
         const data = await res.json().catch(() => ({}))
@@ -76,7 +89,7 @@ function Dashboard() {
 
                 <StatCard
                     title="전체 회원"
-                    value={users.totalCount}
+                    value={userSummary.totalCount ?? 0}
                     change="+12.5% 전월 대비"
                     color="text-green-600"
                 />
@@ -144,7 +157,7 @@ function Dashboard() {
 
                 <div className="space-y-4">
                     {[
-                        ['신규 회원 가입', users?.userList?.[0]?.name ?? '-', '10분 전'],
+                        ['신규 회원 가입', users[0]?.name ?? '-', getTimeAgo(users[0]?.createdAt) ?? '-'],
                         ['신규 주문 접수', '주문번호 #1024', '30분 전'],
                         ['상품 등록', '신상품 A', '1시간 전'],
                     ].map((item, index) => (

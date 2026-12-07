@@ -2,6 +2,8 @@ package com.api.users.dto;
 
 import java.util.List;
 
-public record ListUserResponse(List<UserResponse> userList, long totalCount, long useCount, long unsedCount) {
+import com.api.users.entity.User;
+
+public record ListUserResponse(List<User> users, long totalCount, long useCount, long unsedCount) {
 
 }

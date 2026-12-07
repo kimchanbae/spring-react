@@ -1,28 +1,41 @@
-package com.api.users.dto;
+package com.api.users.entity;
 
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "users")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 50)
+	@Column(nullable = false, unique = true, length = 50)
+	private String userId;
+	
+	@Column(nullable = false)
+    private String password;
+	
+    @Column(nullable = false, length = 50) 
     private String name;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(length = 100)
     private String email;
 
     @Column(length = 20)
@@ -31,9 +44,10 @@ public class User {
     @Column(nullable = false, length = 1)
     private char isUseYn = 'Y';
     
-	@Column(nullable = false, length = 1)
-    private char isAdminYn = 'N';
-   
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UserRole role;
+    
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -51,50 +65,22 @@ public class User {
         updatedAt = LocalDateTime.now();
     }
 
-    protected User() {}
+    @Builder
+    public User(String userId, String password, String name, String email, String phone, LocalDateTime createdAt) {
+        this.userId = userId;
+    	this.password = password;
+    	this.name = name;
+        this.email = email;
+        this.phone = phone;
+        this.createdAt = createdAt;
+        this.role = UserRole.USER;
+    }
 
-    public User(String name, String email, String phone) {
-        this.name = name;
+    public void update(String password, String name, String email, String phone) {
+        this.password = password;
+    	this.name = name;
         this.email = email;
         this.phone = phone;
     }
-
-    public void update(String name, String email, String phone) {
-        this.name = name;
-        this.email = email;
-        this.phone = phone;
-    }
-    
-	public Long getId() {
-		return id;
-	}
-
-	public String getName() {
-		return name;
-	}
-
-	public String getEmail() {
-		return email;
-	}
-
-	public String getPhone() {
-		return phone;
-	}
-	
-	public char getIsUseYn() {
-		return isUseYn;
-	}
-
-	public char getIsAdminYn() {
-		return isAdminYn;
-	}
-
-	public LocalDateTime getCreatedAt() {
-		return createdAt;
-	}
-
-	public LocalDateTime getUpdatedAt() {
-		return updatedAt;
-	}
     
 }
