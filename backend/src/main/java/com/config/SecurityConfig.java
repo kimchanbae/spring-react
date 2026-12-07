@@ -41,7 +41,7 @@ public class SecurityConfig {
 
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-				.authorizeHttpRequests(auth -> auth.requestMatchers("/api/auth/login", "/api/auth/signup", "/actuator/health").permitAll()
+				.authorizeHttpRequests(auth -> auth.requestMatchers("/", "/api/auth/login", "/api/auth/signup", "/actuator/health").permitAll()
 						.requestMatchers("/api/**, /api/auth/refresh").hasRole("USER")
 						.anyRequest().authenticated())
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
