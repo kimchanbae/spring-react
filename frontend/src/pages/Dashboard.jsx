@@ -1,7 +1,8 @@
-import { accessToken } from '../components/layout/MainLayout'
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import StatCard from '../components/dashboard/StatCard'
 import { useCallback, useEffect, useState } from 'react'
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+
+import { accessToken } from '../components/layout/MainLayout'
+import StatCard from '../components/dashboard/StatCard'
 import { getTimeAgo } from '../common/TimeAgo'
 
 const chartData = [

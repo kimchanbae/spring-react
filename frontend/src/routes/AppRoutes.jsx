@@ -3,7 +3,6 @@ import React from 'react';
 import { Routes, Route, Navigate } from "react-router-dom"
 
 import MainLayout from '../components/layout/MainLayout.jsx'
-
 import Dashboard from '../pages/Dashboard'
 import Users from '../components/users/Users.jsx'
 import Schedules from '../components/schedules/Schedules.jsx'
