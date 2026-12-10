@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { loginApi } from '../auth/authApi.jsx'
+import { setAccessToken } from '../auth/axiosInstance'
 
 export default function Login() {
-
   const navigate = useNavigate()
 
   const [userId, setUserId] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-
+  
   const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
@@ -20,10 +20,14 @@ export default function Login() {
         password
       })
 
+      // jwt 토큰 저장
       sessionStorage.setItem(
         'accessToken',
         result.accessToken
       )
+
+      // axiosInstance에도 토큰 설정
+      setAccessToken(result.accessToken)
 
       // 로그인 인증 성공 후
       navigate('/dashboard')

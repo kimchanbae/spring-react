@@ -1,4 +1,4 @@
-package com.api.schedules.dto;
+package com.api.schedules.entity;
 
 import java.time.LocalDateTime;
 
@@ -6,6 +6,8 @@ import com.api.users.entity.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,22 +18,27 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 
 @Entity
 @Table(name = "schedules")
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
 public class Schedule {
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
 	@ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(nullable = false, name = "user_id")
 	private User user;
 	
     @Column(nullable = false, length = 200)
@@ -43,14 +50,20 @@ public class Schedule {
     @Column(nullable = false, length = 50)
     private String category;
     
+    @Enumerated(EnumType.STRING)
+    private SchedulePriority priority;
+    
+    @Enumerated(EnumType.STRING)
+    private ScheduleStatus status;
+    
     @Column(length = 20)
     private String color;
     
 	@Column(nullable = false)
-	private LocalDateTime start_date;
+	private LocalDateTime startDate;
 	
 	@Column(nullable = false)
-	private LocalDateTime end_date;
+	private LocalDateTime endDate;
    
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -68,25 +81,13 @@ public class Schedule {
     void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-
-    @Builder
-    public Schedule(String title, String content, String category, String color,  LocalDateTime start_date, LocalDateTime end_date) {
-        this.title = title;
-        this.content = content;
-        this.category = category;
-        this.color = color;
-        this.start_date = start_date;
-        this.end_date = end_date;
+    
+    public enum ScheduleStatus {
+    	TODO, IN_PROGRESS, COMPLETED
     }
-
-    public void update(String title, String content, String category, String color, LocalDateTime start_date, LocalDateTime end_date) {
-    	this.title = title;
-        this.content = content;
-        this.category = category;
-        this.color = color;
-        this.start_date = start_date;
-        this.end_date = end_date;
+    
+    public enum SchedulePriority {
+    	LOW, MEDIUM, HIGH
     }
     
 }

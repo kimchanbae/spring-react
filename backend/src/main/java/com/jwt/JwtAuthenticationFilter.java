@@ -1,4 +1,4 @@
-package com.config;
+package com.jwt;
 
 import java.io.IOException;
 
@@ -12,7 +12,6 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.jwt.JwtProvider;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

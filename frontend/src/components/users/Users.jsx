@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { getAccessToken } from "../../auth/axiosInstance";
+import { fmt } from "../../common/Date";
 
-function User() {
-	const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
-
+function Users() {
 	const [users, setUsers] = useState([])
 	const [summary, setSummary] = useState({totalCount: 0, useCount: 0, unsedCount: 0})
 	const [query, setQuery] = useState('')
@@ -215,7 +214,7 @@ function User() {
 								<td className="px-5 py-4">{m.name}</td>
 								<td className="px-5 py-4">{m.email}</td>
 								<td className="px-5 py-4 text-center">{m.phone || '-'}</td>
-								<td className="px-5 py-4 text-center">{fmt(m.createdAt)}</td>
+								<td className="px-5 py-4 text-center">{fmt(m.createdAt, "YYYY-MM-DD HH:mm:ss")}</td>
 								<td className="px-5 py-4 text-center">{m.isUseYn === 'Y' ? '사용' : '미사용'}</td>
 								<td className="px-5 py-4 row-actions text-center">
 									<button className="rounded-lg px-2 py-1 bg-blue-500 text-sm text-white" onClick={() => onEdit(m)}>수정</button>
@@ -230,4 +229,4 @@ function User() {
 	);
 }
 
-export default User;
+export default Users;

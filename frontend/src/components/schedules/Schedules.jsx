@@ -1,35 +1,75 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { getAccessToken } from "../../auth/axiosInstance";
+import ScheduleModal from "./ScheduleModal";
 
-function Calender() {
-	const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-	const [users, setUsers] = useState([])
-	const [summary, setSummary] = useState({totalCount: 0})
-	const [query, setQuery] = useState('')
-	const [editing, setEditing] = useState(null)   // 수정 중인 회원 (null이면 신규 등록)
-	const [loading, setLoading] = useState(false)
-	const [error, setError] = useState('')
+function Schedules() {
+	const colors = {
+		TODO: 'bg-blue-100 text-blue-700',
+		IN_PROGRESS: 'bg-amber-100 text-amber-700',
+		COMPLETED: 'bg-emerald-100 text-emerald-700'
+	}
 
-	const BASE_API = '/api/schedules'
+	const weekdays = ['일', '월', '화', '수', '목', '금', '토']
 
-	const memberApi = {
-		list: (q = '') => request(`${BASE_API}?q=${encodeURIComponent(q)}`),
+	const [current, setCurrent] = useState(new Date())
+	const [schedules, setSchedules] = useState([]);
+
+	const year = current.getFullYear()
+	const month = current.getMonth()
+
+	const days = useMemo(() => {
+		const first = new Date(year, month, 1).getDay()
+		const count = new Date(year, month + 1, 0).getDate()
+
+		return [
+			...Array(first).fill(null),
+			...Array.from({ length: count }, (_, i) => i + 1)
+		]
+	}, [year, month])
+
+	const getDaySchedules = day => {
+		if (!day) return []
+
+		return schedules.filter(s => {
+			const d = new Date(s.startDate)
+			return d.getFullYear() === year &&
+				d.getMonth() === month &&
+				d.getDate() === day
+		})
+	}
+
+	const today = new Date()
+
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState('');
+
+	const BASE_API = "/api/schedules"
+
+	const scheduleApi = {
+		list: (params) => request(`${BASE_API}?${params.toString()}`, { method: 'GET' }),
 		create: (body) => request(`${BASE_API}`, { method: 'POST', body: JSON.stringify(body) }),
 		update: (id, body) => request(`${BASE_API}/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 		remove: (id) => request(`${BASE_API}/${id}`, { method: 'DELETE' })
 	}
 
-	const load = useCallback(async (q) => {
+	const load = useCallback(async () => {
 		setLoading(true)
 		setError('')
 
+		const startDate = year + "-" + parseInt(month + 1) + "-" + "01T00:00:00";
+		const endDate = year + "-" + parseInt(month + 1) + "-" + new Date(year, month + 1, 0).getDate() + "T23:59:59";
+
 		try {
-			const userData = await memberApi.list(q)
-			setUsers(userData.list ?? [])
-			
-			setSummary({
-				totalCount: userData.totalCount ?? 0, 
-			})
+			const q = new URLSearchParams();
+			q.append("startDate", startDate);
+			q.append("endDate", endDate);
+
+			const data = await scheduleApi.list(q);
+
+			setSchedules(data);
+
 		} catch (e) {
 			setError('목록을 불러오지 못했습니다. 서버가 실행 중인지 확인하세요.')
 		} finally {
@@ -38,9 +78,15 @@ function Calender() {
 	}, [])
 
 	const request = async (url, options = {}) => {
+		const accessToken = getAccessToken();
+
 		const res = await fetch(url, {
-			headers: { 'Content-Type': 'application/json' },
 			...options,
+			headers: {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${accessToken}`,
+				...options.headers
+			},
 		})
 
 		if (res.status === 204) return null
@@ -56,153 +102,149 @@ function Calender() {
 		return data
 	}
 
-	const [field, setField] = useState('all');
-	const [keyword, setKeyword] = useState('');
-	const [applied, setApplied] = useState({ field: 'all', keyword: '' })
-
-	const FIELD_OPTIONS = [
-		{ value: 'all', label: '전체' },
-		{ value: 'title', label: '제목' },
-		{ value: 'content', label: '내용' },
-	]
-
-	const handleSubmit = (e) => {
-		e.preventDefault();		// 새로고침 방지, Enter 키 검색 지원
-		load(keyword);
-	}
-
-	const handleReset = () => {
-		setField('all');
-		setKeyword('');
-		setApplied({ field: 'all', keyword: '' })
-	}
-
-	// 검색 결과 (users 또는 applied가 바뀔 때만 계산)
-	const filtered = useMemo(() => {
-		const kw = applied.keyword.trim().toLowerCase()
-		if (!kw) return users
-
-		return users.filter((u) => {
-			const target =
-				applied.field === 'all'
-					? [u.title, u.content]
-					: [u[applied.field]]
-			return target.some((v) => String(v ?? '').toLowerCase().includes(kw))
-		})
-	}, [users, applied])
-
 	useEffect(() => {
 		// 검색어 변경 시 300ms 후 조회
-		const t = setTimeout(() => load(query), 300)
+		const t = setTimeout(() => load(), 300)
 		return () => clearTimeout(t)
-	}, [query, load])
+	}, [load])
 
-	if (loading && users.length === 0) return <p className="empty">불러오는 중…</p> 
+	const [modelOpen, setModelOpen] = useState(false);
+	const [selectedDate, setSelectedDate] =useState(null);
+	const [selectedSchedule, setSelectedSchedule] = useState(null);
 
+	// 제목 클릭
+	const onSelect = (item) => {
+		setSelectedSchedule(item);
+		setSelectedDate(new Date(item.startDate));
+		setModelOpen(true);
+	}
 	
+	// 날짜 클릭
+	const onDateSelect = (date) => {
+		setSelectedDate(date);
+		setSelectedSchedule(null);
+		setModelOpen(true);
+	}
+
+	const handleSave = async(form, id) => {
+		try {
+			const body = {
+				...form,
+				startDate: form.startDate + ':00',
+				endDate: form.endDate + ':00'
+			}
+
+			if(id) {
+				await scheduleApi.update(id, body);
+			} else {
+				await scheduleApi.create(body);
+			}
+
+			setModelOpen(false);
+			await load();
+			
+		} catch(e) {
+			console.error(e);
+			setError("일정 저장에 실패했습니다");
+		}
+	}
+
+	if (loading && schedules.length === 0) return <p className="empty">불러오는 중…</p>
+
 	return (
-		<div>
-			<div class="grid grid-cols-3 gap-4">
-				<div class="bg-gray-50 rounded-xl shadow-md p-6">
-					<h3 class="text-lg font-bold text-green-500">총 등록글</h3>
-					<p class="text-green-500 font-bold">{summary.totalCount} 건</p>
+		<div className="rounded-2xl border border-slate-100
+      bg-white p-5 shadow-sm">
+			<div className="mb-6 flex items-center justify-between">
+				<h2 className="text-xl font-bold">
+					{year}년 {month + 1}월
+				</h2>
+
+				<div className="flex gap-2">
+					<button onClick={() => setCurrent(
+						new Date(year, month - 1, 1)
+					)} className="rounded-lg border p-2">
+						<ChevronLeft size={18} />
+					</button>
+
+					<button onClick={() => setCurrent(new Date())}
+						className="rounded-lg border px-3 text-sm">
+						오늘
+					</button>
+
+					<button onClick={() => setCurrent(
+						new Date(year, month + 1, 1)
+					)} className="rounded-lg border p-2">
+						<ChevronRight size={18} />
+					</button>
 				</div>
 			</div>
 
-			<h2 className="mb-4 text-xl font-bold text-gray-800 mt-7">글 검색</h2>
+			<ScheduleModal isOpen={modelOpen} onClose={() => setModelOpen(false)} onSave={handleSave} selected={selectedDate} schedule={selectedSchedule} />
 
-			{/* 검색 폼 */}
-			<form
-				onSubmit={handleSubmit}
-				className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row"
-			>
-				<select
-					value={field}
-					onChange={(e) => setField(e.target.value)}
-					className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 sm:w-32"
-				>
-					{FIELD_OPTIONS.map((o) => (
-						<option key={o.value} value={o.value}>
-							{o.label}
-						</option>
-					))}
-				</select>
+			<div className="grid grid-cols-7 gap-1">
+				{weekdays.map((day, i) => (
+					<div key={day} className={`py-3 text-center
+            text-sm font-semibold ${i === 0 ? 'text-red-500' :
+							i === 6 ? 'text-blue-500' : 'text-slate-500'
+						}`}>
+						{day}
+					</div>
+				))}
 
-				<div className="relative flex-1">
-					<svg
-						className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-						viewBox="0 0 24 24"
-					>
-						<circle cx="11" cy="11" r="7" />
-						<path d="m20 20-3.5-3.5" strokeLinecap="round" />
-					</svg>
-					<input
-						type="text"
-						value={keyword}
-						onChange={(e) => setKeyword(e.target.value)}
-						placeholder="검색어를 입력하세요"
-						className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-					/>
-				</div>
+				{days.map((day, index) => {
+					const items = getDaySchedules(day)
+					const isToday = day &&
+						today.getFullYear() === year &&
+						today.getMonth() === month &&
+						today.getDate() === day
 
-				<div className="flex gap-2">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						검색
-					</button>
-					<button
-						type="button"
-						onClick={handleReset}
-						className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
-					>
-						초기화
-					</button>
-				</div>
-			</form>
+					return (
+						<div key={index}
+							onClick={() => day && onDateSelect(
+								new Date(year, month, day)
+							)}
+							className="min-h-28 cursor-pointer rounded-lg
+                border border-slate-100 p-2 hover:bg-violet-50">
 
-			<h2 className="mb-4 text-xl font-bold text-gray-800 mt-7">글 목록</h2>
+							{day && (
+								<>
+									<div className={`mb-2 flex h-7 w-7
+                    items-center justify-center rounded-full
+                    text-sm ${isToday
+											? 'bg-violet-600 font-bold text-white'
+											: 'text-slate-700'
+										}`}>
+										{day}
+									</div>
 
-			{/* 결과 개수 */}
-			<p className="mt-4 text-sm text-gray-500">
-				총 <span className="font-semibold text-blue-600">{filtered.length}</span> 건
-			</p>
+									<div className="space-y-1">
+										{items.slice(0, 3).map(item => (
+											<button key={item.id}
+												onClick={e => {
+													e.stopPropagation()
+													onSelect(item)
+												}}
+												className={`block w-full truncate rounded-md
+                          px-1 py-1 text-left text-[10px] font-medium
+                          ${colors[item.status] || colors.TODO}`}>
+												{item.title}
+											</button>
+										))}
 
-			<div className="grid overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm mt-4">
-				<table className="w-full border-collapse text-left text-sm">
-					<thead className="bg-gray-100 text-gray-600 text-center">
-						<tr>
-							<th className="px-5 py-4 font-semibold">제목</th>
-							<th className="px-5 py-4 font-semibold">내용</th>
-							<th className="px-5 py-4 font-semibold">변경</th>
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-gray-100">
-						{users.length === 0 ? (
-							<tr>
-								<td className="px-5 py-4 font-bold text-gray-500 text-center" colSpan={3}>조건에 맞는 글이 없습니다.</td>
-							</tr>
-						) : (
-						users.map((m) => (
-							<tr key={m.id}>
-								<td className="px-5 py-4">{m.title}</td>
-								<td className="px-5 py-4">{m.content}</td>
-								<td className="px-5 py-4 row-actions text-center">
-									<button className="rounded-lg px-2 py-1 bg-blue-500 text-sm text-white" onClick={() => onEdit(m)}>수정</button>
-									<button className="ml-3 rounded-lg px-3 py-1 bg-red-500 text-sm text-white" onClick={() => onDelete(m)}>삭제</button>
-								</td>
-							</tr>
-						)))}
-					</tbody>
-				</table>
+										{items.length > 3 && (
+											<p className="text-[10px] text-slate-400">
+												+{items.length - 3}개 더보기
+											</p>
+										)}
+									</div>
+								</>
+							)}
+						</div>
+					)
+				})}
 			</div>
 		</div>
 	);
 }
 
-export default Calender;
+export default Schedules;
