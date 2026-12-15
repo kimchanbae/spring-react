@@ -70,7 +70,7 @@ public class Schedule {
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
-
+    
     
     @PrePersist
     void onCreate() {

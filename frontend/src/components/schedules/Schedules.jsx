@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { ResponsiveContainer, BarChart, PieChart, CartesianGrid, XAxis, YAxis, Bar, Tooltip, Pie, Legend } from "recharts";
 import { getAccessToken } from "../../auth/axiosInstance";
 import ScheduleModal from "./ScheduleModal";
 
@@ -33,10 +34,16 @@ function Schedules() {
 		if (!day) return []
 
 		return schedules.filter(s => {
-			const d = new Date(s.startDate)
-			return d.getFullYear() === year &&
-				d.getMonth() === month &&
-				d.getDate() === day
+			const start = new Date(s.startDate)
+			const end = new Date(s.endDate)
+
+			const current = new Date(year, month, day)
+
+			start.setHours(0,0,0,0)
+			end.setHours(0,0,0,0)
+			current.setHours(0,0,0,0)
+
+			return current >= start && current <= end
 		})
 	}
 
@@ -46,36 +53,6 @@ function Schedules() {
 	const [error, setError] = useState('');
 
 	const BASE_API = "/api/schedules"
-
-	const scheduleApi = {
-		list: (params) => request(`${BASE_API}?${params.toString()}`, { method: 'GET' }),
-		create: (body) => request(`${BASE_API}`, { method: 'POST', body: JSON.stringify(body) }),
-		update: (id, body) => request(`${BASE_API}/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-		remove: (id) => request(`${BASE_API}/${id}`, { method: 'DELETE' })
-	}
-
-	const load = useCallback(async () => {
-		setLoading(true)
-		setError('')
-
-		const startDate = year + "-" + parseInt(month + 1) + "-" + "01T00:00:00";
-		const endDate = year + "-" + parseInt(month + 1) + "-" + new Date(year, month + 1, 0).getDate() + "T23:59:59";
-
-		try {
-			const q = new URLSearchParams();
-			q.append("startDate", startDate);
-			q.append("endDate", endDate);
-
-			const data = await scheduleApi.list(q);
-
-			setSchedules(data);
-
-		} catch (e) {
-			setError('목록을 불러오지 못했습니다. 서버가 실행 중인지 확인하세요.')
-		} finally {
-			setLoading(false)
-		}
-	}, [])
 
 	const request = async (url, options = {}) => {
 		const accessToken = getAccessToken();
@@ -102,11 +79,90 @@ function Schedules() {
 		return data
 	}
 
+	const scheduleApi = {
+		list: (params) => request(`${BASE_API}?${params.toString()}`, { method: 'GET' }),
+		create: (body) => request(`${BASE_API}`, { method: 'POST', body: JSON.stringify(body) }),
+		update: (id, body) => request(`${BASE_API}/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+		remove: (id) => request(`${BASE_API}/${id}`, { method: 'DELETE' }),
+		monthCount: (params) => request(`/api/admin/schedules/monthCount?${params.toString()}`, {method: 'GET'}),
+		statusCount: (params) => request(`/api/admin/schedules/statusCount?${params.toString()}`, {method: 'GET'})
+	}
+
+	const [monthData, setMonthData] = useState([])
+	const [statusData, setStatusData] = useState([])
+	const [schYear, setSchYear] = useState(year)
+
+	const countLoad = useCallback(async () => {
+		const q = new URLSearchParams();
+		q.append("startYear", schYear);
+		const monthArray = await scheduleApi.monthCount(q);
+
+		const monthChart = Array.from({length:12}, (_, index) => {
+			const month = index+1;
+			const item = monthArray.find(data => data.month === month);
+
+			return{
+				month: `${month}월`,
+				sales: item ? item.count : 0,
+				fill: '#2563eb'
+			}
+		})
+
+		setMonthData(monthChart)
+
+		const statusArray = await scheduleApi.statusCount(q);
+
+		const statusMap = {
+			TODO: {title: '진행예정', fill: '#2563eb'},
+			IN_PROGRESS: {title: '진행중', fill: '#EAB308'},
+			COMPLETED: {title: '진행완료', fill: '#22c55e'}
+		}
+
+		const statusChart = statusArray.map((data) => {
+			return {
+				title: statusMap[data.status]?.title || data.status,
+				sales: data.count,
+				fill: statusMap[data.status]?.fill || '#2563eb'
+			}
+		})
+
+		setStatusData(statusChart)
+	}, [schYear])
+
+	const handleCount = (e) => {
+		setSchYear(e.target.value)
+		countLoad()
+	}
+
+	const load = useCallback(async () => {
+		setLoading(true)
+		setError('')
+
+		try {
+			const q = new URLSearchParams();
+			
+			const data = await scheduleApi.list(q);
+			setSchedules(data);
+
+		} catch (e) {
+			setError('목록을 불러오지 못했습니다. 서버가 실행 중인지 확인하세요.')
+		} finally {
+			setLoading(false)
+		}
+	}, [year, month])
+
 	useEffect(() => {
-		// 검색어 변경 시 300ms 후 조회
-		const t = setTimeout(() => load(), 300)
-		return () => clearTimeout(t)
+		// 최초 로딩 시 1회 실행
+		load()
+
+		// 이후 1분마다: 로딩 
+        const timer = setInterval(() => load(), 60*1000);
+        return () => clearInterval(timer);
 	}, [load])
+
+	useEffect(() => {
+		countLoad()
+	}, [countLoad])
 
 	const [modelOpen, setModelOpen] = useState(false);
 	const [selectedDate, setSelectedDate] =useState(null);
@@ -121,8 +177,8 @@ function Schedules() {
 	
 	// 날짜 클릭
 	const onDateSelect = (date) => {
-		setSelectedDate(date);
 		setSelectedSchedule(null);
+		setSelectedDate(date);
 		setModelOpen(true);
 	}
 
@@ -149,99 +205,159 @@ function Schedules() {
 		}
 	}
 
+	const handleRemove = async (id) => {
+		await scheduleApi.remove(id)
+	}
+
 	if (loading && schedules.length === 0) return <p className="empty">불러오는 중…</p>
 
 	return (
-		<div className="rounded-2xl border border-slate-100
-      bg-white p-5 shadow-sm">
-			<div className="mb-6 flex items-center justify-between">
-				<h2 className="text-xl font-bold">
-					{year}년 {month + 1}월
-				</h2>
+		<div className="flex gap-4">
+			<ScheduleModal isOpen={modelOpen} onClose={() => setModelOpen(false)} onSave={handleSave} selected={selectedDate} schedule={selectedSchedule} onRemove={handleRemove} />
 
-				<div className="flex gap-2">
-					<button onClick={() => setCurrent(
-						new Date(year, month - 1, 1)
-					)} className="rounded-lg border p-2">
-						<ChevronLeft size={18} />
-					</button>
+			<div className="w-[55%] rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+				<div className="mb-6 flex items-center justify-between">
+					<h2 className="text-xl font-bold">{year}년 {month + 1}월</h2>
 
-					<button onClick={() => setCurrent(new Date())}
-						className="rounded-lg border px-3 text-sm">
-						오늘
-					</button>
+					<div className="flex gap-2">
+						<button onClick={() => setCurrent(
+							new Date(year, month - 1, 1)
+						)} className="rounded-lg border p-2">
+							<ChevronLeft size={18} />
+						</button>
 
-					<button onClick={() => setCurrent(
-						new Date(year, month + 1, 1)
-					)} className="rounded-lg border p-2">
-						<ChevronRight size={18} />
-					</button>
+						<button onClick={() => setCurrent(new Date())} className="rounded-lg border px-3 text-sm">오늘</button>
+
+						<button onClick={() => setCurrent(
+							new Date(year, month + 1, 1)
+						)} className="rounded-lg border p-2">
+							<ChevronRight size={18} />
+						</button>
+					</div>
+				</div>
+
+				<div className="grid grid-cols-7 gap-1">
+					{weekdays.map((day, i) => (
+						<div key={day} 
+							className={`py-3 text-center text-sm font-semibold 
+								${i === 0 ? 'text-red-500' :
+								i === 6 ? 'text-blue-500' : 'text-slate-500'
+							}`}>
+							{day}
+						</div>
+					))}
+
+					{days.map((day, index) => {
+						const items = getDaySchedules(day)
+						const isToday = day &&
+							today.getFullYear() === year &&
+							today.getMonth() === month &&
+							today.getDate() === day
+
+						return (
+							<div key={index} onClick={() => day && onDateSelect(new Date(year, month, day))}
+								className="min-h-28 cursor-pointer rounded-lg border border-slate-100 p-2 hover:bg-violet-50">
+
+								{day && (
+									<>
+										<div className={`mb-2 flex h-7 w-7 items-center justify-center rounded-full text-sm 
+												${isToday ? 'bg-violet-600 font-bold text-white'
+												: 'text-slate-700'
+											}`}>{day}
+										</div>
+
+										<div className="space-y-1">
+											{items.slice(0, 3).map(item => (
+												<button key={item.id}
+													onClick={e => {
+														e.stopPropagation() 
+														onSelect(item)
+													}}
+													className={`block w-full truncate rounded-md px-1 py-1 text-left text-[10px] font-medium
+														${colors[item.status] || colors.TODO}`}>
+													{item.title}
+												</button>
+											))}
+
+											{items.length > 3 && (
+												<p className="text-[10px] text-slate-400">
+													+{items.length - 3}개 더보기
+												</p>
+											)}
+										</div>
+									</>
+								)}
+							</div>
+						)
+					})}
 				</div>
 			</div>
 
-			<ScheduleModal isOpen={modelOpen} onClose={() => setModelOpen(false)} onSave={handleSave} selected={selectedDate} schedule={selectedSchedule} />
-
-			<div className="grid grid-cols-7 gap-1">
-				{weekdays.map((day, i) => (
-					<div key={day} className={`py-3 text-center
-            text-sm font-semibold ${i === 0 ? 'text-red-500' :
-							i === 6 ? 'text-blue-500' : 'text-slate-500'
-						}`}>
-						{day}
+			<div className="w-[40%] rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+				<div className="flex items-center justify-between">
+					<h2 className="text-xl font-bold">일정현황</h2>
+					<div className="flex gap-2">
+						<select name="schYear" value={schYear} onChange={handleCount}
+								className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-blue-500 
+								focus:outline-none focus:ring-2 focus:ring-blue-200 sm:w-32">
+							<option value="2026">2026년</option>
+							<option value="2027">2027년</option>
+							<option value="2028">2028년</option>
+						</select>						
 					</div>
-				))}
+				</div>
+				
+				<div class="grid grid-cols-3 gap-6">
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">전체 일정</h3>
+						<p class="text-sm font-bold text-right">{schedules.length}</p>
+					</div>
 
-				{days.map((day, index) => {
-					const items = getDaySchedules(day)
-					const isToday = day &&
-						today.getFullYear() === year &&
-						today.getMonth() === month &&
-						today.getDate() === day
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">지난 일정</h3>
+						<p class="text-sm font-bold text-right">0</p>
+					</div>
 
-					return (
-						<div key={index}
-							onClick={() => day && onDateSelect(
-								new Date(year, month, day)
-							)}
-							className="min-h-28 cursor-pointer rounded-lg
-                border border-slate-100 p-2 hover:bg-violet-50">
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">다음 일정</h3>
+						<p class="text-sm font-bold text-right">3</p>
+					</div>
+				</div>
 
-							{day && (
-								<>
-									<div className={`mb-2 flex h-7 w-7
-                    items-center justify-center rounded-full
-                    text-sm ${isToday
-											? 'bg-violet-600 font-bold text-white'
-											: 'text-slate-700'
-										}`}>
-										{day}
-									</div>
+				<div class="grid gap-6 bg-gray-50 rounded-xl shadow-md h-75 mt-7">
+					<div class="h-[calc(100%-40px)]">
+						<ResponsiveContainer width="100%" height="100%">
+							<PieChart>
+								<Pie data={statusData} dataKey="sales" nameKey="title" cx="50%" cy="50%"
+									outerRadius={80} label>
+								</Pie>
+								<Tooltip />
+								<Legend />
+							</PieChart>
+						</ResponsiveContainer>
+					</div>
+				</div>
 
-									<div className="space-y-1">
-										{items.slice(0, 3).map(item => (
-											<button key={item.id}
-												onClick={e => {
-													e.stopPropagation()
-													onSelect(item)
-												}}
-												className={`block w-full truncate rounded-md
-                          px-1 py-1 text-left text-[10px] font-medium
-                          ${colors[item.status] || colors.TODO}`}>
-												{item.title}
-											</button>
-										))}
-
-										{items.length > 3 && (
-											<p className="text-[10px] text-slate-400">
-												+{items.length - 3}개 더보기
-											</p>
-										)}
-									</div>
-								</>
-							)}
+				<div class="grid gap-6 h-75 mt-7">
+					<div class="bg-gray-50 rounded-xl shadow-md h-full">
+						<h3 class="text-base m-5">월별</h3>
+						
+						<div class="h-[calc(100%-60px)]">
+							<ResponsiveContainer width="100%" height="100%">
+								<BarChart data={monthData}>
+									<CartesianGrid strokeDasharray="3 3" />
+									<XAxis dataKey="month" />
+									<YAxis />
+									<Tooltip />
+									<Bar
+										dataKey="sales"
+										radius={[5, 5, 0, 0]}
+									/>
+								</BarChart>
+							</ResponsiveContainer>
 						</div>
-					)
-				})}
+					</div>
+				</div>
 			</div>
 		</div>
 	);

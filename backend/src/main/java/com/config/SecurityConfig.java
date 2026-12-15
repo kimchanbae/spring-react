@@ -46,7 +46,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						/* 누구가 접근 가능 */
 						.requestMatchers("/", "/index.html", "/assets/**", "/api/auth/login", "/api/auth/signup"
-						, "/api/auth/refresh", "/actuator/health").permitAll()
+						,"/api/auth/logout" , "/api/auth/refresh", "/actuator/health").permitAll()
 						
 						/* 사용자 인증 유저 */
 						.requestMatchers("/api/**").hasRole("USER")

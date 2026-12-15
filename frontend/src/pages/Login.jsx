@@ -17,17 +17,16 @@ export default function Login() {
     try {
       const result = await loginApi({
         userId,
+        name,
         password
       })
 
-      // jwt 토큰 저장
-      sessionStorage.setItem(
-        'accessToken',
-        result.accessToken
-      )
-
       // axiosInstance에도 토큰 설정
       setAccessToken(result.accessToken)
+
+      // 사용자 저장
+      sessionStorage.setItem('userId', result.userId)
+      sessionStorage.setItem('userName', result.name)
 
       // 로그인 인증 성공 후
       navigate('/dashboard')

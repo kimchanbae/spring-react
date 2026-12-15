@@ -1,13 +1,9 @@
-import React, { useEffect }  from 'react';
+import React from 'react';
 
 import {Bell, UserCircle, Search} from 'lucide-react'
-import { setAccessToken } from '../../auth/axiosInstance';
 
 function Header() {
-    useEffect(() => {
-        const token = sessionStorage.getItem('accessToken');
-        setAccessToken(token);
-    }, [])
+    const userName = sessionStorage.getItem('userName')
     
     return (
         <header className="h-16 bg-white border-b flex items-center justify-between px-6">
@@ -26,9 +22,7 @@ function Header() {
 
                 <div className="flex items-center gap-2">
                     <UserCircle size={28} />
-                    <span className="text-sm font-medium">
-                        관리자
-                    </span>
+                    <span className="text-sm font-medium">{userName} 님</span>
                 </div>
             </div>
 

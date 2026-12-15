@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState} from 'react'
-import axiosInstance, { setAccessToken} from '../auth/axiosInstance'
+import axiosInstance, { setAccessToken, getAccessToken, removeAccessToken} from '../auth/axiosInstance'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-
     const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(true)
 
@@ -41,35 +40,44 @@ export function AuthProvider({ children }) {
         try {
             await axiosInstance.post('/auth/logout')
         } finally {
-            setAccessToken(null)
+            removeAccessToken()
             setUser(null)
         }
     }
 
+    // 새로고침 시 인증 확인
     useEffect(() => {
 
         const initializeAuth = async () => {
 
-            try {
-                const response = await axiosInstance.post(
-                    '/auth/refresh'
-                )
+            const accessToken = getAccessToken()
 
-                setAccessToken(response.data.accessToken)
+            if(accessToken){
+                try {
+                    // 기존 토큰으로 사용자 인증
+                    const response = await axiosInstance.get('/auth/me')
 
-                setUser({
-                    userId: response.data.userId,
-                    name: response.data.name,
-                    role: response.data.role
-                })
+                    setUser({
+                        userId: response.data.userId,
+                        name: response.data.name,
+                        role: response.data.role
+                    })
 
-            } catch {
-                setAccessToken(null)
-                setUser(null)
+                } catch(error) {
+                    console.error('인증 확인 실패:', error)
 
-            } finally {
-                setLoading(false)
+                    // 인증 실패 시에만 토큰 삭제
+                    if (error.response?.status === 401 || error.response?.status === 403) {
+                        removeAccessToken()
+                        setUser(null)
+
+                        logout()
+                    }
+
+                }
             }
+
+            setLoading(false)
         }
 
         initializeAuth()

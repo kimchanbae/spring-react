@@ -27,10 +27,12 @@ public class CustomUserDetailsService implements UserDetailsService {
 		}
 
 		// 관리자 및 일반 사용자 권한 구분
-		String role = user.getRole().equals("ADMIN") ? "ROLE_ADMIN" : "ROLE_USER";
-
-		return org.springframework.security.core.userdetails.User.withUsername(user.getUserId())
-				.password(user.getPassword()).authorities(role).build();
+//		String role = user.getRole().equals("ADMIN") ? "ROLE_ADMIN" : "ROLE_USER";
+//
+//		return org.springframework.security.core.userdetails.User.withUsername(user.getUserId())
+//				.password(user.getPassword()).authorities(role).build();
+		
+		return user;
 	}
 
 }

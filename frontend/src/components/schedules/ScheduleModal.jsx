@@ -18,18 +18,21 @@ const toInputDate = value => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-export default function ScheduleModal({
-    isOpen, onClose, onSave, selected, schedule
-}) {
+export default function ScheduleModal({isOpen, onClose, onSave, selected, schedule, onRemove}) {
     const [form, setForm] = useState(initial)
 
     useEffect(() => {
         if (isOpen) {
-            setForm(selected ? {
+            setForm(schedule ? {
+                ...schedule,
+                startDate: toInputDate(schedule.startDate),
+                endDate: toInputDate(schedule.endDate)
+            } : {
                 ...selected,
-                startDate: toInputDate(selected.startDate),
-                endDate: toInputDate(selected.endDate)
-            } : initial)
+                ...initial,
+                startDate: toInputDate(selected),
+                endDate: toInputDate(selected)
+            })
         }
     }, [isOpen, selected, schedule])
 
@@ -47,74 +50,51 @@ export default function ScheduleModal({
             return
         }
 
-        onSave(
-            form,
-            schedule?.id
-        )
+        onSave(form, schedule?.id)
+    }
+
+    const onDelete = async () => {
+        if(confirm("삭제시 일정이 완전히 삭제됩니다.\n그래도 삭제하시겠습니까?")){
+            onRemove(schedule.id)
+        }
     }
 
     const field = "w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-violet-500"
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center
-      justify-center bg-slate-950/40 p-4">
-            <form onSubmit={submit}
-                className="max-h-[90vh] w-full max-w-lg
-        overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
+            <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
 
                 <div className="mb-6 flex items-center justify-between">
-                    <h2 className="text-xl font-bold">
-                        {selected ? '일정 수정' : '새 일정 등록'}
-                    </h2>
-                    <button type="button" onClick={onClose}>
-                        <X />
-                    </button>
+                    <h2 className="text-xl font-bold">{schedule ? '일정 수정' : '새 일정 등록'}</h2>
+                    <button type="button" onClick={onClose}><X /></button>
                 </div>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
-                            일정 제목 *
-                        </label>
-                        <input className={field} name="title"
-                            value={form.title} onChange={change}
-                            required placeholder="일정 제목을 입력하세요" />
+                        <label className="mb-2 block text-sm font-medium">일정 제목 *</label>
+                        <input className={field} name="title" value={form.title} onChange={change} required placeholder="일정 제목을 입력하세요" />
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
-                            일정 내용
-                        </label>
-                        <textarea className={field} name="content"
-                            rows="3" value={form.content}
-                            onChange={change} placeholder="상세 내용" />
+                        <label className="mb-2 block text-sm font-medium">일정 내용</label>
+                        <textarea className={field} name="content" rows="3" value={form.content} onChange={change} placeholder="상세 내용" />
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
-                            시작 날짜
-                        </label>
-                        <input type="datetime-local" required
-                            className={field} name="startDate"
-                            value={form.startDate} onChange={change} />
+                        <label className="mb-2 block text-sm font-medium">시작 날짜</label>
+                        <input type="datetime-local" required className={field} name="startDate" value={form.startDate} onChange={change} />
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
-                            종료 날짜
-                        </label>
-                        <input type="datetime-local" required
-                            className={field} name="endDate"
-                            value={form.endDate} onChange={change} />
+                        <label className="mb-2 block text-sm font-medium">종료 날짜</label>
+                        <input type="datetime-local" required className={field} name="endDate" value={form.endDate} onChange={change} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="mb-2 block text-sm font-medium">
-                                카테고리
-                            </label>
-                            <select className={field} name="category"
-                                value={form.category} onChange={change}>
+                            <label className="mb-2 block text-sm font-medium">카테고리</label>
+                            <select className={field} name="category" value={form.category} onChange={change}>
                                 <option>업무</option>
                                 <option>개인</option>
                                 <option>회의</option>
@@ -124,11 +104,8 @@ export default function ScheduleModal({
                         </div>
 
                         <div>
-                            <label className="mb-2 block text-sm font-medium">
-                                우선순위
-                            </label>
-                            <select className={field} name="priority"
-                                value={form.priority} onChange={change}>
+                            <label className="mb-2 block text-sm font-medium">우선순위</label>
+                            <select className={field} name="priority" value={form.priority} onChange={change}>
                                 <option value="HIGH">높음</option>
                                 <option value="MEDIUM">보통</option>
                                 <option value="LOW">낮음</option>
@@ -137,11 +114,8 @@ export default function ScheduleModal({
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
-                            진행 상태
-                        </label>
-                        <select className={field} name="status"
-                            value={form.status} onChange={change}>
+                        <label className="mb-2 block text-sm font-medium">진행 상태</label>
+                        <select className={field} name="status" value={form.status} onChange={change}>
                             <option value="TODO">예정</option>
                             <option value="IN_PROGRESS">진행 중</option>
                             <option value="COMPLETED">완료</option>
@@ -150,15 +124,13 @@ export default function ScheduleModal({
                 </div>
 
                 <div className="mt-7 flex gap-3">
-                    <button type="button" onClick={onClose}
-                        className="flex-1 rounded-xl border border-slate-200 py-3">
-                        취소
-                    </button>
-                    <button className="flex-1 rounded-xl
-            bg-violet-600 py-3 font-semibold text-white
-            hover:bg-violet-700">
-                        저장하기
-                    </button>
+                    <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-slate-200 py-3">취소</button>
+                    <button className="flex-1 rounded-xl bg-violet-600 py-3 font-semibold text-white hover:bg-violet-700">저장하기</button>
+                    {schedule && (
+                        <button className="flex-1 rounded-xl bg-blue-400 py-3 
+                            font-semibold text-white hover:bg-blue-500" onClick={onDelete}>삭제
+                        </button>
+                    )}
                 </div>
             </form>
         </div>

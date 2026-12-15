@@ -4,6 +4,9 @@ package com.auth.controller;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +39,12 @@ public class AuthController {
 		authService.signup(request);
 		
 		return ResponseEntity.ok(Map.of("message", "회원가입이 되었습니다."));
+	}
+	
+	/* 사용자 정보 조회 */
+	@GetMapping("/me")
+	public ResponseEntity<?> getCurrentUser(@AuthenticationPrincipal UserDetails userDetails){
+		return ResponseEntity.ok(Map.of("userId:", userDetails.getUsername()));
 	}
 	
 	/* 로그 아웃 */

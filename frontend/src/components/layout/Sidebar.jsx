@@ -1,7 +1,8 @@
 import React from 'react';
 
 import {LayoutDashboard, Users, Package, Settings, LogOut, CalendarDays} from 'lucide-react'
-import { NavLink } from "react-router-dom"
+import { NavLink, useNavigate } from "react-router-dom"
+import { removeAccessToken } from '../../auth/axiosInstance';
 
 const menus =[
     {
@@ -32,6 +33,15 @@ const menus =[
 ]
 
 function Sidebar() {
+    const navigate = useNavigate()
+
+    const handleLogOut = async () => {
+        removeAccessToken()
+        sessionStorage.removeItem('userId')
+        
+        navigate('/login')
+    }
+    
     return (
         <aside className="relative w-64 min-h-screen bg-slate-900 text-white">
             <div className="h-16 flex items-center px-6 border-b border-slate-700">
@@ -65,7 +75,7 @@ function Sidebar() {
             </nav>
 
             <div className="absolute bottom-5 px-4">
-                <button className="flex items-center gap-3 text-slate-400 hover:text-white">
+                <button className="flex items-center gap-3 text-slate-400 hover:text-white" onClick={handleLogOut}>
                     <LogOut size={20} />
                     로그아웃
                 </button>
