@@ -88,6 +88,38 @@ function Schedules() {
 		statusCount: (params) => request(`/api/admin/schedules/statusCount?${params.toString()}`, {method: 'GET'})
 	}
 
+	const [prevCount, setPrevCount] = useState('')
+	const [nextCount, setNextCount] = useState('')
+
+	const load = useCallback(async () => {
+		setLoading(true)
+		setError('')
+
+		try {
+			const q = new URLSearchParams();
+			
+			const data = await scheduleApi.list(q);
+			setSchedules(data);
+
+			const todayStr = today.toISOString().slice(0, 10)
+
+			const prevScheduleCount = data.filter(item => {
+				return item.endDate.slice(0, 10) < todayStr
+			}).length
+			setPrevCount(prevScheduleCount)
+
+			const nextScheduleCount = data.filter(item => {
+				return item.startDate.slice(0, 10) >= todayStr
+			}).length
+			setNextCount(nextScheduleCount)
+
+		} catch (e) {
+			setError('목록을 불러오지 못했습니다. 서버가 실행 중인지 확인하세요.')
+		} finally {
+			setLoading(false)
+		}
+	}, [year, month])
+
 	const [monthData, setMonthData] = useState([])
 	const [statusData, setStatusData] = useState([])
 	const [schYear, setSchYear] = useState(year)
@@ -95,6 +127,7 @@ function Schedules() {
 	const countLoad = useCallback(async () => {
 		const q = new URLSearchParams();
 		q.append("startYear", schYear);
+		
 		const monthArray = await scheduleApi.monthCount(q);
 
 		const monthChart = Array.from({length:12}, (_, index) => {
@@ -103,7 +136,7 @@ function Schedules() {
 
 			return{
 				month: `${month}월`,
-				sales: item ? item.count : 0,
+				count: item ? item.count : 0,
 				fill: '#2563eb'
 			}
 		})
@@ -121,7 +154,7 @@ function Schedules() {
 		const statusChart = statusArray.map((data) => {
 			return {
 				title: statusMap[data.status]?.title || data.status,
-				sales: data.count,
+				count: data.count,
 				fill: statusMap[data.status]?.fill || '#2563eb'
 			}
 		})
@@ -131,38 +164,18 @@ function Schedules() {
 
 	const handleCount = (e) => {
 		setSchYear(e.target.value)
-		countLoad()
 	}
-
-	const load = useCallback(async () => {
-		setLoading(true)
-		setError('')
-
-		try {
-			const q = new URLSearchParams();
-			
-			const data = await scheduleApi.list(q);
-			setSchedules(data);
-
-		} catch (e) {
-			setError('목록을 불러오지 못했습니다. 서버가 실행 중인지 확인하세요.')
-		} finally {
-			setLoading(false)
-		}
-	}, [year, month])
 
 	useEffect(() => {
 		// 최초 로딩 시 1회 실행
 		load()
+		countLoad()
 
 		// 이후 1분마다: 로딩 
-        const timer = setInterval(() => load(), 60*1000);
-        return () => clearInterval(timer);
-	}, [load])
-
-	useEffect(() => {
-		countLoad()
-	}, [countLoad])
+        const timer = setInterval(() => {load(), countLoad()}, 60*1000);
+        // 타이머 정리
+		return () => clearInterval(timer);
+	}, [load, countLoad])
 
 	const [modelOpen, setModelOpen] = useState(false);
 	const [selectedDate, setSelectedDate] =useState(null);
@@ -197,7 +210,9 @@ function Schedules() {
 			}
 
 			setModelOpen(false);
+			
 			await load();
+			await countLoad();
 			
 		} catch(e) {
 			console.error(e);
@@ -207,6 +222,9 @@ function Schedules() {
 
 	const handleRemove = async (id) => {
 		await scheduleApi.remove(id)
+
+		await load();
+		await countLoad();
 	}
 
 	if (loading && schedules.length === 0) return <p className="empty">불러오는 중…</p>
@@ -216,6 +234,23 @@ function Schedules() {
 			<ScheduleModal isOpen={modelOpen} onClose={() => setModelOpen(false)} onSave={handleSave} selected={selectedDate} schedule={selectedSchedule} onRemove={handleRemove} />
 
 			<div className="w-[55%] rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+				<div class="grid grid-cols-3 gap-6 mb-4">
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">전체 일정</h3>
+						<p class="text-sm font-bold text-right">{schedules.length}</p>
+					</div>
+
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">지난 일정</h3>
+						<p class="text-sm font-bold text-right">{prevCount}</p>
+					</div>
+
+					<div class="bg-gray-50 rounded-xl shadow-md p-6">
+						<h3 class="text-base">다음 일정</h3>
+						<p class="text-sm font-bold text-right">{nextCount}</p>
+					</div>
+				</div>
+				
 				<div className="mb-6 flex items-center justify-between">
 					<h2 className="text-xl font-bold">{year}년 {month + 1}월</h2>
 
@@ -240,8 +275,8 @@ function Schedules() {
 					{weekdays.map((day, i) => (
 						<div key={day} 
 							className={`py-3 text-center text-sm font-semibold 
-								${i === 0 ? 'text-red-500' :
-								i === 6 ? 'text-blue-500' : 'text-slate-500'
+								${i === 0 ? 'bg-red-200 text-red-500' :
+								i === 6 ? 'bg-blue-200 text-blue-500' : 'bg-gray-200 text-slate-500'
 							}`}>
 							{day}
 						</div>
@@ -307,28 +342,11 @@ function Schedules() {
 					</div>
 				</div>
 				
-				<div class="grid grid-cols-3 gap-6">
-					<div class="bg-gray-50 rounded-xl shadow-md p-6">
-						<h3 class="text-base">전체 일정</h3>
-						<p class="text-sm font-bold text-right">{schedules.length}</p>
-					</div>
-
-					<div class="bg-gray-50 rounded-xl shadow-md p-6">
-						<h3 class="text-base">지난 일정</h3>
-						<p class="text-sm font-bold text-right">0</p>
-					</div>
-
-					<div class="bg-gray-50 rounded-xl shadow-md p-6">
-						<h3 class="text-base">다음 일정</h3>
-						<p class="text-sm font-bold text-right">3</p>
-					</div>
-				</div>
-
 				<div class="grid gap-6 bg-gray-50 rounded-xl shadow-md h-75 mt-7">
 					<div class="h-[calc(100%-40px)]">
 						<ResponsiveContainer width="100%" height="100%">
 							<PieChart>
-								<Pie data={statusData} dataKey="sales" nameKey="title" cx="50%" cy="50%"
+								<Pie data={statusData} dataKey="count" nameKey="title" cx="50%" cy="50%"
 									outerRadius={80} label>
 								</Pie>
 								<Tooltip />
@@ -348,9 +366,9 @@ function Schedules() {
 									<CartesianGrid strokeDasharray="3 3" />
 									<XAxis dataKey="month" />
 									<YAxis />
-									<Tooltip />
+									<Tooltip formatter={(value) => [`${value}`, '건수']} />
 									<Bar
-										dataKey="sales"
+										dataKey="count"
 										radius={[5, 5, 0, 0]}
 									/>
 								</BarChart>

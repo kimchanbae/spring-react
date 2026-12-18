@@ -201,6 +201,7 @@ function Users() {
 							<th className="px-5 py-4 font-semibold">가입일</th>
 							<th className="px-5 py-4 font-semibold">사용여부</th>
 							<th className="px-5 py-4 font-semibold">변경</th>
+							<th className="px-5 py-4 font-semibold">권한</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-gray-100">
@@ -220,6 +221,7 @@ function Users() {
 									<button className="rounded-lg px-2 py-1 bg-blue-500 text-sm text-white" onClick={() => onEdit(m)}>수정</button>
 									<button className="ml-3 rounded-lg px-3 py-1 bg-red-500 text-sm text-white" onClick={() => onDelete(m)}>삭제</button>
 								</td>
+								<td className="px-5 py-4 text-center">{m.role === 'USER' ? '사용자' : '관리자'}</td>
 							</tr>
 						)))}
 					</tbody>
